@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  PARENT
+  STUDENT
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role
+  createdAt DateTime @default(now())
+
+  teacher   Teacher?
+  student   Student?
+  parent    Parent?
+}
+
+model School {
+  id        Int       @id @default(autoincrement())
+  name      String
+  address   String?
+  createdAt DateTime  @default(now())
+
+  classes   Class[]
+}
+
+model Class {
+  id        Int       @id @default(autoincrement())
+  name      String
+  schoolId  Int
+  school    School    @relation(fields: [schoolId], references: [id])
+
+  students  Student[]
+  subjects  Subject[]
+}
+
+model Subject {
+  id        Int       @id @default(autoincrement())
+  name      String
+  classId   Int
+  class     Class     @relation(fields: [classId], references: [id])
+
+  teacher   Teacher?  @relation(fields: [teacherId], references: [id])
+  teacherId Int?
+
+  grades    Grade[]
+  absences  Absence[]
+}
+
+model Teacher {
+  id       Int       @id @default(autoincrement())
+  userId   Int       @unique
+  user     User      @relation(fields: [userId], references: [id])
+
+  subjects Subject[]
+}
+
+model Student {
+  id       Int       @id @default(autoincrement())
+  userId   Int       @unique
+  user     User      @relation(fields: [userId], references: [id])
+  classId  Int
+  class    Class     @relation(fields: [classId], references: [id])
+  parentId Int?
+  parent   Parent?   @relation(fields: [parentId], references: [id])
+
+  grades   Grade[]
+  absences Absence[]
+}
+
+model Parent {
+  id       Int       @id @default(autoincrement())
+  userId   Int       @unique
+  user     User      @relation(fields: [userId], references: [id])
+
+  students Student[]
+}
+
+model Grade {
+  id        Int      @id @default(autoincrement())
+  value     Float
+  studentId Int
+  student   Student  @relation(fields: [studentId], references: [id])
+  subjectId Int
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Absence {
+  id        Int      @id @default(autoincrement())
+  date      DateTime
+  justified Boolean  @default(false)
+  studentId Int
+  student   Student  @relation(fields: [studentId], references: [id])
+  subjectId Int
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+}
